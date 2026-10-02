@@ -9,7 +9,7 @@ vi.mock('@soybeanjs/fetch', () => ({
 import { readFile } from 'node:fs/promises';
 import { $fetch } from '@soybeanjs/fetch';
 import { execa } from 'execa';
-import { getChangelogMarkdown } from '../src/index';
+import { getChangelogMarkdown, getTotalChangelogMarkdown } from '../src/index';
 
 describe('Special scenario: prerelease lifecycle (alpha/beta/rc/stable)', () => {
   const mockCwd = '/fake/prerelease-repo';
@@ -82,6 +82,30 @@ describe('Special scenario: prerelease lifecycle (alpha/beta/rc/stable)', () => 
     expect(result.options.from).toBe('v1.0.0');
     expect(result.options.prerelease).toBe(false);
     expect(result.markdown).not.toContain('Pre-release');
+  });
+
+  it('should only mark prerelease sections with badge in total generation', async () => {
+    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ version: '1.1.0' }) as any);
+
+    setupExecaResponses([
+      { stdout: 'https://github.com/test/repo.git' },
+      { stdout: 'v1.0.0\nv1.1.0-beta.1\nv1.1.0' },
+      { stdout: 'firstcommit' },
+      { stdout: '' },
+      { stdout: '----\nfeat: beta feature|abc|Dev|dev@example.com\n\n' },
+      { stdout: '----\nfeat: stable feature|def|Dev|dev@example.com\n\n' }
+    ]);
+
+    const markdown = await getTotalChangelogMarkdown({ cwd: mockCwd }, false);
+
+    const betaSection = markdown.split('## [v1.1.0-beta.1]')[1] || '';
+    const stableSection = markdown.split('## [v1.1.0-beta.1]')[0].split('## [v1.1.0]')[1] || '';
+
+    expect(betaSection).toContain('beta feature');
+    expect(betaSection).toContain('🧪 Pre-release');
+    expect(stableSection).toContain('stable feature');
+    expect(stableSection).not.toContain('Pre-release');
+    expect(markdown).toContain('## [v1.1.0](https://github.com/test/repo/compare/v1.0.0...v1.1.0)');
   });
 
   it('should only include changes since final rc when fromStrategy is last-prerelease', async () => {

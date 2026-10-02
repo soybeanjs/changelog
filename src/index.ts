@@ -87,7 +87,12 @@ export async function getTotalChangelogMarkdown(options?: Partial<ChangelogOptio
     const gitCommits = await getGitCommits(from, to);
     const { commits, contributors } = await getGitCommitsAndResolvedAuthors(gitCommits, opts.github, resolvedLogins);
 
-    const nextMd = await generateMarkdown({ commits, options: { ...opts, from, to }, showTitle: true, contributors });
+    const nextMd = await generateMarkdown({
+      commits,
+      options: { ...opts, from, to, prerelease: isPrerelease(to) },
+      showTitle: true,
+      contributors
+    });
 
     markdown = `${nextMd}\n\n${markdown}`;
 
