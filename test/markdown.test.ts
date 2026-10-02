@@ -238,25 +238,36 @@ describe('markdown generation', () => {
       expect(md).toMatch(/\d{4}-\d{2}-\d{2}/);
     });
 
-    it('should handle empty from (first release) by comparing against main branch', async () => {
-      vi.mocked(execa).mockResolvedValue({ stdout: 'main' } as any);
+    it('should compare from first commit for the first release (empty from, version to)', async () => {
+      vi.mocked(execa).mockResolvedValue({ stdout: 'abc123def456' } as any);
       const commits = [createCommit({ type: 'feat', description: 'initial feature' })];
       const options = createDefaultOptions({ from: '' });
 
       const md = await generateMarkdown({ commits, options, showTitle: true, contributors: [] });
 
-      expect(execa).toHaveBeenCalledWith('git', ['rev-parse', '--abbrev-ref', 'HEAD'], undefined);
-      expect(md).toContain('compare/v1.1.0...main');
+      expect(execa).toHaveBeenCalledWith('git', ['rev-list', '--max-parents=0', 'HEAD'], undefined);
+      expect(md).toContain('compare/abc123def456...v1.1.0');
     });
 
-    it('should use HEAD when main branch detection fails in first release', async () => {
+    it('should use HEAD when first commit detection fails in first release', async () => {
       vi.mocked(execa).mockResolvedValue({ stdout: '' } as any);
       const commits = [createCommit()];
       const options = createDefaultOptions({ from: '' });
 
       const md = await generateMarkdown({ commits, options, showTitle: true, contributors: [] });
 
-      expect(md).toContain('compare/v1.1.0...HEAD');
+      expect(md).toContain('compare/HEAD...v1.1.0');
+    });
+
+    it('should compare against main branch when empty from and to is not a version', async () => {
+      vi.mocked(execa).mockResolvedValue({ stdout: 'main' } as any);
+      const commits = [createCommit({ type: 'feat', description: 'dev work' })];
+      const options = createDefaultOptions({ from: '', to: 'main' });
+
+      const md = await generateMarkdown({ commits, options, showTitle: true, contributors: [] });
+
+      expect(execa).toHaveBeenCalledWith('git', ['rev-parse', '--abbrev-ref', 'HEAD'], undefined);
+      expect(md).toContain('compare/main...main');
     });
 
     it('should generate GitHub links for references when repo is set', async () => {

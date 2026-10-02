@@ -4,8 +4,9 @@ import dayjs from 'dayjs';
 import { convert } from 'convert-gitmoji';
 import { VERSION_REG_OF_MARKDOWN, VERSION_WITH_RELEASE } from './constant';
 import { capitalize, groupBy, join, partition } from './shared';
-import { getGitMainBranchName } from './git';
+import { getGitMainBranchName, getFirstGitCommit } from './git';
 import type { ChangelogOption, GitCommit, Reference, ResolvedAuthor } from './types';
+import { parseVersion } from './version';
 
 function formatReferences(references: Reference[], githubRepo: string, type: 'issues' | 'hash'): string {
   const refs = references
@@ -154,8 +155,16 @@ export async function generateMarkdown(params: {
 
   let url = `https://github.com/${options.github.repo}/compare/${options.from}...${options.to}`;
   if (!options.from) {
-    const mainBranch = await getGitMainBranchName();
-    url = `https://github.com/${options.github.repo}/compare/${options.to}...${mainBranch || 'HEAD'}`;
+    if (parseVersion(options.to)) {
+      // The first release has no previous tag: compare from the first commit,
+      // so the section covers the whole history up to this release
+      const firstCommit = await getFirstGitCommit();
+      url = `https://github.com/${options.github.repo}/compare/${firstCommit || 'HEAD'}...${options.to}`;
+    } else {
+      // Current dev branch without a base tag: compare against the main branch
+      const mainBranch = await getGitMainBranchName();
+      url = `https://github.com/${options.github.repo}/compare/${options.to}...${mainBranch || 'HEAD'}`;
+    }
   }
 
   if (showTitle) {
