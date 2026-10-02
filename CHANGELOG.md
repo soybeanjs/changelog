@@ -1,5 +1,26 @@
 # Changelog
 
+## [v0.5.3](https://github.com/soybeanjs/changelog/compare/v0.5.2...v0.5.3) (2026-10-02)
+
+### &nbsp;&nbsp;&nbsp;🚀 Features
+
+- **projects**: support any semver prerelease channel and configurable release from strategy &nbsp;-&nbsp; by @soybeanjs [<samp>(2e1dd)</samp>](https://github.com/soybeanjs/changelog/commit/2e1dd2a)
+
+### &nbsp;&nbsp;&nbsp;🐞 Bug Fixes
+
+- **markdown**: compare from first commit for the first release section &nbsp;-&nbsp; by @soybeanjs [<samp>(b261d)</samp>](https://github.com/soybeanjs/changelog/commit/b261dbc)
+- **projects**: only mark prerelease badge for prerelease sections in total generation &nbsp;-&nbsp; by @soybeanjs [<samp>(cf24b)</samp>](https://github.com/soybeanjs/changelog/commit/cf24baa)
+
+### &nbsp;&nbsp;&nbsp;🏡 Chore
+
+- **deps**:
+  - update deps &nbsp;-&nbsp; by @soybeanjs [<samp>(7b904)</samp>](https://github.com/soybeanjs/changelog/commit/7b9041c)
+  - update deps &nbsp;-&nbsp; by @soybeanjs [<samp>(bb10e)</samp>](https://github.com/soybeanjs/changelog/commit/bb10ec2)
+
+### &nbsp;&nbsp;&nbsp;❤️ Contributors
+
+[![soybeanjs](https://github.com/soybeanjs.png?size=48)](https://github.com/soybeanjs)&nbsp;&nbsp;
+
 ## [v0.5.2](https://github.com/soybeanjs/changelog/compare/v0.5.1...v0.5.2) (2026-07-27)
 
 ### &nbsp;&nbsp;&nbsp;🐞 Bug Fixes
