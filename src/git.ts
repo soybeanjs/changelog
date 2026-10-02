@@ -3,7 +3,18 @@ import dayjs from 'dayjs';
 import semver from 'semver';
 import { VERSION_REG } from './constant';
 import { execCommand, notNullish } from './shared';
-import type { GitCommit, GitCommitAuthor, GithubConfig, RawGitCommit, Reference, ResolvedAuthor } from './types';
+import type {
+  FromStrategy,
+  GitCommit,
+  GitCommitAuthor,
+  GithubConfig,
+  RawGitCommit,
+  Reference,
+  ResolvedAuthor
+} from './types';
+import { isPrerelease, isSameReleaseLine, parseVersion } from './version';
+
+export { isPrerelease, parseVersion };
 
 /** Get the total git tags */
 export async function getTotalGitTags() {
@@ -47,18 +58,51 @@ export async function getTagDateMap() {
 }
 
 /**
+ * Resolve the `from` tag of a stable release by the given strategy
+ *
+ * @param to The stable release tag
+ * @param previousTags Tags before `to` in descending order (newest first)
+ * @param fromStrategy The aggregation strategy of the stable release
+ */
+function resolveStableFrom(to: string, previousTags: string[], fromStrategy: FromStrategy) {
+  // `last-tag`: only the final delta since the previous tag, no duplication with prerelease sections
+  if (fromStrategy === 'last-tag') {
+    return previousTags[0] || '';
+  }
+
+  if (fromStrategy === 'last-prerelease') {
+    // the nearest prerelease of the same release line, e.g. the final rc
+    const prereleaseFrom = previousTags.find(tag => isSameReleaseLine(tag, to));
+    if (prereleaseFrom) return prereleaseFrom;
+  }
+
+  // `last-stable` (default) and the fallback of `last-prerelease`:
+  // aggregate all changes since the previous stable release
+  const previousStable = previousTags.find(tag => !isPrerelease(tag));
+
+  return previousStable || '';
+}
+
+/**
  * Get the git tags by formatting from-to style
  *
- * @param tags Git tags
+ * For prerelease tags, the `from` tag is always the previous tag (incremental diff), so each
+ * prerelease section (alpha, beta, rc...) only contains the changes since the last tag.
+ *
+ * For stable release tags, the `from` tag is resolved by `fromStrategy`:
+ * - `last-stable` (default): the previous stable release, aggregating all prerelease changes
+ * - `last-tag`: the previous tag, only the final delta without duplication
+ * - `last-prerelease`: the final same-line prerelease (e.g. rc), falls back to `last-stable`
+ *
+ * @param tags Git tags sorted in ascending order
+ * @param fromStrategy How to resolve the `from` tag of stable releases
  */
-export function getFromToTags(tags: string[]) {
+export function getFromToTags(tags: string[], fromStrategy: FromStrategy = 'last-stable') {
   const result: { from: string; to: string }[] = [];
 
   if (tags.length < 2) {
     return result;
   }
-
-  const releaseTags = tags.filter(tag => !isPrerelease(tag));
 
   const reversedTags = [...tags].reverse();
 
@@ -69,9 +113,7 @@ export function getFromToTags(tags: string[]) {
       let from = reversedTags[index + 1];
 
       if (!isPrerelease(to)) {
-        const toIndex = releaseTags.indexOf(to);
-
-        from = releaseTags[toIndex - 1];
+        from = resolveStableFrom(to, reversedTags.slice(index + 1), fromStrategy);
       }
 
       result.push({ from, to });
@@ -107,12 +149,6 @@ export async function getGitHubRepo() {
     throw new Error(`Can not parse GitHub repo from url ${url}`);
   }
   return `${match[1]}/${match[2]}`;
-}
-
-export function isPrerelease(version: string) {
-  const REG = /^[^.]*[\d.]+$/;
-
-  return !REG.test(version);
 }
 
 export function getFirstGitCommit() {

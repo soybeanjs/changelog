@@ -1,5 +1,4 @@
 import { Presets, SingleBar } from 'cli-progress';
-import { VERSION_REG } from './constant';
 import {
   getCurrentGitBranch,
   getFromToTags,
@@ -10,6 +9,7 @@ import {
 import { generateMarkdown, isVersionInMarkdown, writeMarkdown } from './markdown';
 import { createOptions } from './options';
 import type { ChangelogOption } from './types';
+import { isValidVersion } from './version';
 
 /**
  * Get the changelog markdown by two git tags
@@ -21,7 +21,7 @@ export async function getChangelogMarkdown(options?: Partial<ChangelogOption>, s
   const opts = await createOptions(options);
 
   const current = await getCurrentGitBranch();
-  const isToValidVersion = opts.to && VERSION_REG.test(opts.to);
+  const isToValidVersion = opts.to && isValidVersion(opts.to);
   const toForGit = isToValidVersion && opts.tags.includes(opts.to) ? opts.to : current;
 
   if (!isToValidVersion) {
@@ -69,7 +69,7 @@ export async function getTotalChangelogMarkdown(options?: Partial<ChangelogOptio
     );
   }
 
-  const tags = getFromToTags(opts.tags);
+  const tags = getFromToTags(opts.tags, opts.fromStrategy);
 
   if (tags.length === 0) {
     const { markdown } = await getChangelogMarkdown(opts);
@@ -130,4 +130,5 @@ export async function generateTotalChangelog(options?: Partial<ChangelogOption>,
   await writeMarkdown(markdown, opts.output, true);
 }
 
-export type { ChangelogOption };
+export { isPrerelease, isValidVersion, parseVersion } from './version';
+export type { ChangelogOption, FromStrategy } from './types';

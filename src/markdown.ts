@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import dayjs from 'dayjs';
 import { convert } from 'convert-gitmoji';
-import { capitalize, groupBy, join, partition } from './shared';
 import { VERSION_REG_OF_MARKDOWN, VERSION_WITH_RELEASE } from './constant';
+import { capitalize, groupBy, join, partition } from './shared';
 import { getGitMainBranchName } from './git';
 import type { ChangelogOption, GitCommit, Reference, ResolvedAuthor } from './types';
 
@@ -165,6 +165,10 @@ export async function generateMarkdown(params: {
 
     if (date) {
       title += ` (${date})`;
+    }
+
+    if (options.prerelease) {
+      title += options.emoji ? ' · 🧪 Pre-release' : ' · Pre-release';
     }
 
     lines.push(title);

@@ -189,4 +189,80 @@ describe('createOptions', () => {
     expect(opts.from).toBe('v0.9.0');
     expect(opts.prerelease).toBe(false);
   });
+
+  it('should detect rc versions as prerelease', async () => {
+    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ version: '1.0.0-rc.1' }) as any);
+    mockExecaSequence([
+      { stdout: 'https://github.com/test/repo.git' },
+      { stdout: 'v0.9.0\nv1.0.0-beta.1\nv1.0.0-rc.1' },
+      { stdout: '' }
+    ]);
+
+    const opts = await createOptions({ cwd: mockCwd });
+
+    expect(opts.to).toBe('v1.0.0-rc.1');
+    expect(opts.from).toBe('v1.0.0-beta.1');
+    expect(opts.prerelease).toBe(true);
+  });
+
+  it('should roll up from previous stable by default when stable release follows rc', async () => {
+    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ version: '1.0.0' }) as any);
+    mockExecaSequence([
+      { stdout: 'https://github.com/test/repo.git' },
+      { stdout: 'v0.9.0\nv1.0.0-beta.1\nv1.0.0-rc.1\nv1.0.0' },
+      { stdout: 'abc123' },
+      { stdout: '' }
+    ]);
+
+    const opts = await createOptions({ cwd: mockCwd });
+
+    expect(opts.to).toBe('v1.0.0');
+    expect(opts.from).toBe('v0.9.0');
+    expect(opts.prerelease).toBe(false);
+  });
+
+  it('should keep rc as from when fromStrategy is last-prerelease', async () => {
+    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ version: '1.0.0' }) as any);
+    mockExecaSequence([
+      { stdout: 'https://github.com/test/repo.git' },
+      { stdout: 'v0.9.0\nv1.0.0-beta.1\nv1.0.0-rc.1\nv1.0.0' },
+      { stdout: 'abc123' },
+      { stdout: '' }
+    ]);
+
+    const opts = await createOptions({ cwd: mockCwd, fromStrategy: 'last-prerelease' });
+
+    expect(opts.to).toBe('v1.0.0');
+    expect(opts.from).toBe('v1.0.0-rc.1');
+  });
+
+  it('should keep previous tag as from when fromStrategy is last-tag', async () => {
+    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ version: '1.0.0' }) as any);
+    mockExecaSequence([
+      { stdout: 'https://github.com/test/repo.git' },
+      { stdout: 'v0.9.0\nv1.0.0-beta.1\nv1.0.0-rc.1\nv1.0.0' },
+      { stdout: 'abc123' },
+      { stdout: '' }
+    ]);
+
+    const opts = await createOptions({ cwd: mockCwd, fromStrategy: 'last-tag' });
+
+    expect(opts.to).toBe('v1.0.0');
+    expect(opts.from).toBe('v1.0.0-rc.1');
+  });
+
+  it('should not keep cross-line prerelease as from when fromStrategy is last-prerelease', async () => {
+    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ version: '1.1.0' }) as any);
+    mockExecaSequence([
+      { stdout: 'https://github.com/test/repo.git' },
+      { stdout: 'v1.0.0\nv1.2.0-beta.1\nv1.1.0' },
+      { stdout: 'abc123' },
+      { stdout: '' }
+    ]);
+
+    const opts = await createOptions({ cwd: mockCwd, fromStrategy: 'last-prerelease' });
+
+    expect(opts.to).toBe('v1.1.0');
+    expect(opts.from).toBe('v1.0.0');
+  });
 });

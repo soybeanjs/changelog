@@ -136,6 +136,49 @@ describe('markdown generation', () => {
       expect(md).toContain('actual feature');
     });
 
+    it('should filter out prerelease release commits of any channel', async () => {
+      const commits = [
+        createCommit({ type: 'chore', description: 'release v1.1.0-rc.1', message: 'chore: release v1.1.0-rc.1' }),
+        createCommit({ type: 'feat', description: 'actual feature' })
+      ];
+      const options = createDefaultOptions();
+
+      const md = await generateMarkdown({ commits, options, showTitle: true, contributors: [] });
+
+      expect(md).not.toContain('release v1.1.0-rc.1');
+      expect(md).toContain('actual feature');
+    });
+
+    it('should append prerelease badge to title for prerelease versions', async () => {
+      const commits = [createCommit({ type: 'feat', description: 'rc feature' })];
+      const options = createDefaultOptions({ to: 'v1.1.0-rc.1', prerelease: true });
+
+      const md = await generateMarkdown({ commits, options, showTitle: true, contributors: [] });
+
+      expect(md).toContain('## [v1.1.0-rc.1]');
+      expect(md).toContain('🧪 Pre-release');
+    });
+
+    it('should append prerelease badge without emoji when emoji is disabled', async () => {
+      const commits = [createCommit({ type: 'feat', description: 'rc feature' })];
+      const options = createDefaultOptions({ to: 'v1.1.0-rc.1', prerelease: true, emoji: false });
+
+      const md = await generateMarkdown({ commits, options, showTitle: true, contributors: [] });
+
+      expect(md).toContain('· Pre-release');
+      expect(md).not.toContain('🧪');
+    });
+
+    it('should not append prerelease badge for stable versions', async () => {
+      const commits = [createCommit({ type: 'feat', description: 'stable feature' })];
+      const options = createDefaultOptions({ prerelease: false });
+
+      const md = await generateMarkdown({ commits, options, showTitle: true, contributors: [] });
+
+      expect(md).toContain('## [v1.1.0]');
+      expect(md).not.toContain('Pre-release');
+    });
+
     it('should handle scoped commits', async () => {
       const commits = [
         createCommit({ type: 'feat', scope: 'core', description: 'core feature', shortHash: 'aaa' }),
@@ -294,6 +337,22 @@ describe('markdown generation', () => {
       vi.mocked(readFile).mockResolvedValue('# Changelog\n\n## [v1.0.0-beta.1]\n\n- feat: beta\n' as any);
 
       const result = await isVersionInMarkdown('v1.0.0-beta.1', '/fake/CHANGELOG.md');
+
+      expect(result).toBe(true);
+    });
+
+    it('should detect rc versions', async () => {
+      vi.mocked(readFile).mockResolvedValue('# Changelog\n\n## [v1.0.0-rc.1]\n\n- feat: rc\n' as any);
+
+      const result = await isVersionInMarkdown('v1.0.0-rc.1', '/fake/CHANGELOG.md');
+
+      expect(result).toBe(true);
+    });
+
+    it('should detect custom prerelease channels', async () => {
+      vi.mocked(readFile).mockResolvedValue('# Changelog\n\n## [v1.0.0-canary.1]\n\n- feat: canary\n' as any);
+
+      const result = await isVersionInMarkdown('v1.0.0-canary.1', '/fake/CHANGELOG.md');
 
       expect(result).toBe(true);
     });

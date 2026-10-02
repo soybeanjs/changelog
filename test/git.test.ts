@@ -90,6 +90,22 @@ describe('git operations', () => {
       expect(tags).toEqual(['v1.0.0', 'v1.1.0', 'v1.2.0', 'v1.3.0-beta.1']);
     });
 
+    it('should keep rc tags', async () => {
+      vi.mocked(execa).mockResolvedValue({
+        stdout: 'v1.1.0\nv1.0.0\nv1.1.0-rc.1'
+      } as any);
+      const tags = await getTotalGitTags();
+      expect(tags).toEqual(['v1.0.0', 'v1.1.0-rc.1', 'v1.1.0']);
+    });
+
+    it('should keep custom prerelease channels like canary', async () => {
+      vi.mocked(execa).mockResolvedValue({
+        stdout: 'v1.0.0\nv1.1.0-canary.1\nv1.1.0'
+      } as any);
+      const tags = await getTotalGitTags();
+      expect(tags).toEqual(['v1.0.0', 'v1.1.0-canary.1', 'v1.1.0']);
+    });
+
     it('should filter out non-version tags', async () => {
       vi.mocked(execa).mockResolvedValue({
         stdout: 'v1.0.0\nlatest\nstable\nv2.0.0\nsome-other-tag'
@@ -163,6 +179,63 @@ describe('git operations', () => {
       expect(pairs[0].from).toBe('v0.1.0');
       expect(pairs[pairs.length - 1].to).toBe('v0.3.0');
     });
+
+    it('should handle the full prerelease lifecycle (alpha -> beta -> rc -> stable)', () => {
+      const tags = ['v1.0.0', 'v1.1.0-alpha.1', 'v1.1.0-beta.1', 'v1.1.0-rc.1', 'v1.1.0'];
+      const pairs = getFromToTags(tags);
+      expect(pairs).toEqual([
+        { from: 'v1.0.0', to: 'v1.1.0-alpha.1' },
+        { from: 'v1.1.0-alpha.1', to: 'v1.1.0-beta.1' },
+        { from: 'v1.1.0-beta.1', to: 'v1.1.0-rc.1' },
+        { from: 'v1.0.0', to: 'v1.1.0' }
+      ]);
+    });
+
+    it('should use empty from for the first stable release without a previous stable tag', () => {
+      const tags = ['v0.1.0-beta.1', 'v0.1.0'];
+      const pairs = getFromToTags(tags);
+      expect(pairs).toEqual([{ from: '', to: 'v0.1.0' }]);
+    });
+
+    it('should roll up prerelease changes into stable release by default (last-stable)', () => {
+      const tags = ['v1.0.0', 'v1.1.0-beta.1', 'v1.1.0-rc.1', 'v1.1.0'];
+      const pairs = getFromToTags(tags);
+      expect(pairs).toEqual([
+        { from: 'v1.0.0', to: 'v1.1.0-beta.1' },
+        { from: 'v1.1.0-beta.1', to: 'v1.1.0-rc.1' },
+        { from: 'v1.0.0', to: 'v1.1.0' }
+      ]);
+    });
+
+    it('should only include the final delta when fromStrategy is last-tag', () => {
+      const tags = ['v1.0.0', 'v1.1.0-beta.1', 'v1.1.0-rc.1', 'v1.1.0'];
+      const pairs = getFromToTags(tags, 'last-tag');
+      expect(pairs).toEqual([
+        { from: 'v1.0.0', to: 'v1.1.0-beta.1' },
+        { from: 'v1.1.0-beta.1', to: 'v1.1.0-rc.1' },
+        { from: 'v1.1.0-rc.1', to: 'v1.1.0' }
+      ]);
+    });
+
+    it('should start from the final rc when fromStrategy is last-prerelease', () => {
+      const tags = ['v1.0.0', 'v1.1.0-alpha.1', 'v1.1.0-beta.1', 'v1.1.0-rc.1', 'v1.1.0'];
+      const pairs = getFromToTags(tags, 'last-prerelease');
+      expect(pairs).toEqual([
+        { from: 'v1.0.0', to: 'v1.1.0-alpha.1' },
+        { from: 'v1.1.0-alpha.1', to: 'v1.1.0-beta.1' },
+        { from: 'v1.1.0-beta.1', to: 'v1.1.0-rc.1' },
+        { from: 'v1.1.0-rc.1', to: 'v1.1.0' }
+      ]);
+    });
+
+    it('should fall back to last-stable when fromStrategy is last-prerelease without same-line prerelease', () => {
+      const tags = ['v1.0.0', 'v1.1.0-beta.1', 'v1.2.0'];
+      const pairs = getFromToTags(tags, 'last-prerelease');
+      expect(pairs).toEqual([
+        { from: 'v1.0.0', to: 'v1.1.0-beta.1' },
+        { from: 'v1.0.0', to: 'v1.2.0' }
+      ]);
+    });
   });
 
   describe('isPrerelease', () => {
@@ -176,6 +249,7 @@ describe('git operations', () => {
       expect(isPrerelease('v1.0.0-beta.1')).toBe(true);
       expect(isPrerelease('v1.0.0-alpha.1')).toBe(true);
       expect(isPrerelease('v1.0.0-rc.1')).toBe(true);
+      expect(isPrerelease('v1.0.0-canary.1')).toBe(true);
     });
 
     it('should return true for non-version strings', () => {

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import process from 'node:process';
 import { getFirstGitCommit, getGitHubRepo, getTagDateMap, getTotalGitTags, isPrerelease } from './git';
 import type { ChangelogOption } from './types';
+import { isSameReleaseLine } from './version';
 
 function createDefaultOptions() {
   const cwd = process.cwd();
@@ -37,7 +38,8 @@ function createDefaultOptions() {
       breakingChanges: '🚨 Breaking Changes'
     },
     output: 'CHANGELOG.md',
-    regenerate: false
+    regenerate: false,
+    fromStrategy: 'last-stable'
   };
 
   return options;
@@ -87,9 +89,17 @@ export async function createOptions(options?: Partial<ChangelogOption>) {
   const isFromPrerelease = isPrerelease(opts.from);
 
   if (opts.from && !isPrerelease(newVersion) && isFromPrerelease) {
-    const allReleaseTags = opts.tags.filter(tag => !isPrerelease(tag) && tag !== opts.to);
+    // `last-tag`: always keep the previous tag as from
+    // `last-prerelease`: keep the from tag only when it is a prerelease of the same release line
+    const keepPrereleaseFrom =
+      opts.fromStrategy === 'last-tag' ||
+      (opts.fromStrategy === 'last-prerelease' && isSameReleaseLine(opts.from, opts.to));
 
-    opts.from = allReleaseTags[allReleaseTags.length - 1] || opts.from;
+    if (!keepPrereleaseFrom) {
+      const allReleaseTags = opts.tags.filter(tag => !isPrerelease(tag) && tag !== opts.to);
+
+      opts.from = allReleaseTags[allReleaseTags.length - 1] || opts.from;
+    }
   }
 
   return opts;

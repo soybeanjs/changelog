@@ -65,6 +65,15 @@ export interface GithubConfig {
   token: string;
 }
 
+/**
+ * How to resolve the `from` tag when generating a stable release changelog
+ *
+ * - `last-stable`: aggregate all changes since the previous stable release, including all prerelease changes
+ * - `last-tag`: only the changes since the previous tag, without duplicating prerelease sections
+ * - `last-prerelease`: only the changes since the final same-line prerelease (e.g. the final rc)
+ */
+export type FromStrategy = 'last-stable' | 'last-tag' | 'last-prerelease';
+
 export interface ChangelogOption {
   /**
    * The directory of the project
@@ -108,4 +117,14 @@ export interface ChangelogOption {
   regenerate: boolean;
   /** Mark the release as prerelease */
   prerelease?: boolean;
+  /**
+   * How to resolve the `from` tag when generating a stable release changelog
+   *
+   * - `last-stable`: aggregate all changes since the previous stable release, including all prerelease changes (default)
+   * - `last-tag`: only the changes since the previous tag, without duplicating prerelease sections
+   * - `last-prerelease`: only the changes since the final same-line prerelease (e.g. the final rc)
+   *
+   * @default 'last-stable'
+   */
+  fromStrategy?: FromStrategy;
 }
