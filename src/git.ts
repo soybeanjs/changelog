@@ -185,7 +185,8 @@ async function getGitDiff(from?: string, to = 'HEAD'): Promise<RawGitCommit[]> {
 function parseGitCommit(commit: RawGitCommit): GitCommit | null {
   // https://www.conventionalcommits.org/en/v1.0.0/
   // https://regex101.com/r/FSfNvA/1
-  const ConventionalCommitRegex = /(?<type>[a-z]+)(\((?<scope>.+)\))?(?<breaking>!)?: (?<description>.+)/i;
+  const ConventionalCommitRegex = /^(?<type>[a-z]+)(\((?<scope>.+)\))?(?<breaking>!)?: (?<description>.+)$/i;
+  const BreakingChangeFooterRegex = /^BREAKING[ -]CHANGE:/m;
   const CoAuthoredByRegex = /co-authored-by:\s*(?<name>.+)(<(?<email>.+)>)/gim;
   const PullRequestRE = /\([a-z]*(#\d+)\s*\)/gm;
   const IssueRE = /(#\d+)/gm;
@@ -200,7 +201,7 @@ function parseGitCommit(commit: RawGitCommit): GitCommit | null {
 
   const scope = match.groups.scope || '';
 
-  const isBreaking = Boolean(match.groups.breaking);
+  const isBreaking = Boolean(match.groups.breaking) || BreakingChangeFooterRegex.test(commit.body);
   let description = match.groups.description;
 
   // Extract references from message

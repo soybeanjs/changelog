@@ -79,6 +79,48 @@ feat(api)!: breaking api change|abc123|John|john@test.com
     expect(commits[0].isBreaking).toBe(true);
   });
 
+  it('should parse breaking changes from BREAKING CHANGE footer', async () => {
+    const raw = `----
+feat: add feature|abc123|John|john@test.com
+
+BREAKING CHANGE: removed old behavior
+`;
+    mockGitLog(raw);
+
+    const commits = await getGitCommits();
+    expect(commits).toHaveLength(1);
+    expect(commits[0].type).toBe('feat');
+    expect(commits[0].description).toBe('add feature');
+    expect(commits[0].isBreaking).toBe(true);
+  });
+
+  it('should parse breaking changes from BREAKING-CHANGE footer', async () => {
+    const raw = `----
+fix: handle bug|abc123|John|john@test.com
+
+BREAKING-CHANGE: renamed config
+`;
+    mockGitLog(raw);
+
+    const commits = await getGitCommits();
+    expect(commits).toHaveLength(1);
+    expect(commits[0].type).toBe('fix');
+    expect(commits[0].description).toBe('handle bug');
+    expect(commits[0].isBreaking).toBe(true);
+  });
+
+  it('should skip git revert subjects that are not conventional commits', async () => {
+    const raw = `----
+Revert "feat: add feature"|abc123|John|john@test.com
+
+This reverts commit 1234567.
+`;
+    mockGitLog(raw);
+
+    const commits = await getGitCommits();
+    expect(commits).toHaveLength(0);
+  });
+
   it('should extract PR references from description', async () => {
     const raw = `----
 fix: resolve issue (#123)|abc123|John|john@test.com
