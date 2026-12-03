@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.5.4](https://github.com/soybeanjs/changelog/compare/v0.5.3...v0.5.4) (2026-12-03)
+
+### &nbsp;&nbsp;&nbsp;🐞 Bug Fixes
+
+- **git**: detect breaking change footers and anchor header &nbsp;-&nbsp; by @soybean-bot [<samp>(39933)</samp>](https://github.com/soybeanjs/changelog/commit/3993307)
+
+### &nbsp;&nbsp;&nbsp;🏡 Chore
+
+- **deps**: update deps &nbsp;-&nbsp; by @soybean-bot [<samp>(a07b7)</samp>](https://github.com/soybeanjs/changelog/commit/a07b764)
+- **gitattributes**: set text=auto eol=lf &nbsp;-&nbsp; by @soybeanjs [<samp>(c13f1)</samp>](https://github.com/soybeanjs/changelog/commit/c13f126)
+
+### &nbsp;&nbsp;&nbsp;❤️ Contributors
+
+[![soybean-bot](https://github.com/soybean-bot.png?size=48)](https://github.com/soybean-bot)&nbsp;&nbsp;[![soybeanjs](https://github.com/soybeanjs.png?size=48)](https://github.com/soybeanjs)&nbsp;&nbsp;
+
 ## [v0.5.3](https://github.com/soybeanjs/changelog/compare/v0.5.2...v0.5.3) (2026-10-02)
 
 ### &nbsp;&nbsp;&nbsp;🚀 Features
